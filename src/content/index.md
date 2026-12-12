@@ -1,5 +1,6 @@
 ---
 title: Introduction
+description: A state management library for Svelte 5, using runes for reactive data fetching and caching.
 section: Overview
 ---
 
