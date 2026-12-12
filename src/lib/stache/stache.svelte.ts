@@ -106,6 +106,7 @@ const getOrCreateStache = <StacheParams, FetchReturnData, InitialData = FetchRet
 			clearTimeout(stache.cleanupTimeout);
 		}
 		stache.cleanupTimeout = null;
+		stache.run();
 	}
 	return stache;
 };

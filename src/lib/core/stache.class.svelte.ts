@@ -248,8 +248,6 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 
 	#raw: FetchReturnData | InitialData | null = $state.raw(null);
 
-	#data = $derived.by(() => this.#raw);
-
 	#error: unknown = $state.raw(null);
 
 	#lastFetched: Date | null = $state.raw(null);
@@ -345,7 +343,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 
 		if (globalThis?.window && this.refetchOnWindowFocus) {
 			window.addEventListener('focus', () => {
-				this.#promise = this.#run();
+				this.run();
 			});
 		}
 
@@ -381,6 +379,10 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 			this.#enabled = enabled;
 		}
 
+		this.run();
+	}
+
+	run() {
 		this.#promise = this.#run();
 	}
 
@@ -451,7 +453,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 			this.#scheduleCacheStatusCheckTimeout = setTimeout(() => {
 				this.#cacheStatus = 'stale';
 				if (this.refetchOnStale || initialDataRefetchOnStale) {
-					this.#promise = this.#run();
+					this.run();
 				}
 				this.#scheduleCacheStatusCheckTimeout = null;
 			}, this.staleTime);
@@ -464,7 +466,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 	 */
 	invalidate() {
 		this.#cacheStatus = 'stale';
-		this.#promise = this.#run();
+		this.run();
 	}
 
 	get enabled() {
@@ -480,7 +482,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 	}
 
 	get data(): FetchReturnData | InitialData | null {
-		return this.#data;
+		return this.#raw;
 	}
 
 	get error() {
