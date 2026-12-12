@@ -11,7 +11,13 @@ import {
 	StacheCache,
 	type InvalidateDetail
 } from '../cache.svelte';
-import { hashKey, SSR_INVALIDATE_WARNING } from '../utils';
+import {
+	hashKey,
+	isClient,
+	shouldResolveImmediately,
+	SSR_INVALIDATE_WARNING,
+	type ResolveImmediately
+} from '../utils';
 import { tick, untrack } from 'svelte';
 import type { Exact, Merge } from 'type-fest';
 
@@ -28,6 +34,7 @@ type CreateStacheOptions<StacheFnParams, FetchReturnData = unknown> = Merge<
 	{
 		fetch: FetchFn<StacheFnParams, FetchReturnData>;
 		globalCache?: StacheCache;
+		resolveImmediately?: ResolveImmediately;
 	}
 >;
 
@@ -213,7 +220,7 @@ const createStache = <StacheParams, FetchReturnData>(
 					}
 					void tick().then(() => {
 						// If reference count reaches zero, schedule cleanup
-						if (stache.referenceCount === 0 && globalThis?.window) {
+						if (stache.referenceCount === 0 && isClient) {
 							stache.cleanupTimeout = setTimeout(() => {
 								// Double-check reference count before deleting from cache
 								if (stache.referenceCount <= 0) {
@@ -231,16 +238,20 @@ const createStache = <StacheParams, FetchReturnData>(
 
 		let resolved = false;
 
-		// Settles once the current fetch has finished, rejecting with the fetch error if it failed
+		const resolveStache = () => {
+			// mark resolved before returning the (thenable) stache so promise adoption doesn't recurse
+			resolved = true;
+			if (stache.fetchStatus === 'error') {
+				return Promise.reject(stache.error);
+			}
+			return publicStache;
+		};
+
+		// Settles once the current fetch has finished (or right away when resolveImmediately applies), rejecting with the fetch error if it failed
 		const settle = () =>
-			stache.promise.then(() => {
-				// mark resolved before returning the (thenable) stache so promise adoption doesn't recurse
-				resolved = true;
-				if (stache.fetchStatus === 'error') {
-					return Promise.reject(stache.error);
-				}
-				return publicStache;
-			});
+			shouldResolveImmediately(createOptions.resolveImmediately)
+				? Promise.resolve().then(resolveStache)
+				: stache.promise.then(resolveStache);
 
 		const publicStache = {
 			// Access the stache instance reactively because it is a $state
@@ -304,7 +315,7 @@ const createStache = <StacheParams, FetchReturnData>(
 	 * @param args The parameters of the stache to invalidate. If undefined, all staches in this cache will be invalidated.
 	 */
 	const invalidate = (args?: StacheParams) => {
-		if (!globalThis?.window) {
+		if (!isClient) {
 			console.warn(SSR_INVALIDATE_WARNING);
 			return;
 		}

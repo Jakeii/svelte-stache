@@ -117,6 +117,23 @@ createPagedStache({
 });
 ```
 
+#### `resolveImmediately`
+
+**Type:** `'client' | 'server' | boolean`
+**Default:** `false`
+
+Controls whether awaiting the paged stache waits for its pages to load. With `'client'`, the await resolves straight away in the browser and waits on the server, so pages are rendered during SSR while client-side navigations show a loading state from `isLoading`. `'server'` does the reverse, `true` always resolves immediately and `false` always waits. See [`createStache`'s `resolveImmediately`](/docs/api/create-stache) for details.
+
+```typescript
+createPagedStache({
+	id: 'posts',
+	pageSize: 20,
+	fetch: fetchPosts,
+	isHydratable: true,
+	resolveImmediately: 'client'
+});
+```
+
 ## Return Value
 
 ### `useStache`

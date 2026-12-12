@@ -17,7 +17,13 @@ import {
 	type PageParams
 } from '../core/stache.class.svelte';
 import type { UseStacheFn } from '../stache/stache.svelte';
-import { hashKey, SSR_INVALIDATE_WARNING } from '../utils';
+import {
+	hashKey,
+	isClient,
+	shouldResolveImmediately,
+	SSR_INVALIDATE_WARNING,
+	type ResolveImmediately
+} from '../utils';
 
 import type { Exact, Merge } from 'type-fest';
 
@@ -39,6 +45,7 @@ type CreatePagedStacheOptions<StacheParams, PageResult, PageFetchReturnData> = M
 		getData?: (data: PageFetchReturnData) => PageResult;
 		getTotalCount?: (data: PageFetchReturnData) => number;
 		globalCache?: StacheCache;
+		resolveImmediately?: ResolveImmediately;
 	}
 >;
 
@@ -272,17 +279,21 @@ const createPagedStache = <
 
 		let resolved = false;
 
-		// Settles once every page has finished its current fetch, rejecting with the first page error
+		const resolveStache = () => {
+			// mark resolved before returning the (thenable) paged stache so promise adoption doesn't recurse
+			resolved = true;
+			const failed = pages.find((stache) => stache.fetchStatus === 'error');
+			if (failed) {
+				return Promise.reject(failed.error);
+			}
+			return pagedStache;
+		};
+
+		// Settles once every page has finished its current fetch (or right away when resolveImmediately applies), rejecting with the first page error
 		const settle = () =>
-			Promise.all(pages.map((stache) => stache.promise)).then(() => {
-				// mark resolved before returning the (thenable) paged stache so promise adoption doesn't recurse
-				resolved = true;
-				const failed = pages.find((stache) => stache.fetchStatus === 'error');
-				if (failed) {
-					return Promise.reject(failed.error);
-				}
-				return pagedStache;
-			});
+			shouldResolveImmediately(createOptions.resolveImmediately)
+				? Promise.resolve().then(resolveStache)
+				: Promise.all(pages.map((stache) => stache.promise)).then(resolveStache);
 
 		const pagedStache: PagedStache<StacheParams, Result, PageResult, PageFetchReturnData> & {
 			then: PagedThenMethod<StacheParams, Result, PageResult, PageFetchReturnData>;
@@ -398,7 +409,7 @@ const createPagedStache = <
 	 * @returns void
 	 */
 	const invalidate = (args?: StacheParams, pageArgs?: PageParams) => {
-		if (!globalThis?.window) {
+		if (!isClient) {
 			console.warn(SSR_INVALIDATE_WARNING);
 			return;
 		}

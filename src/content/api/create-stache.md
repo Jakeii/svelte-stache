@@ -152,6 +152,31 @@ createStache({
 
 See the [SSR guide](/docs/guides/ssr) and the [SSR Fetch example](/docs/examples/ssr-fetch) for a full walkthrough.
 
+#### `resolveImmediately`
+
+**Type:** `'client' | 'server' | boolean`
+**Default:** `false`
+
+Controls whether awaiting the stache waits for the fetch to finish. By default, `await useStache(...)` resolves once the current fetch completes. With `resolveImmediately` set, the await resolves straight away with the stache while the fetch carries on in the background, so `isLoading` and `data` update reactively as usual.
+
+- `'client'` - resolve immediately in the browser, wait for the fetch on the server
+- `'server'` - resolve immediately on the server, wait for the fetch in the browser
+- `true` - always resolve immediately
+- `false` - always wait for the fetch
+
+`'client'` is the common choice: the server still waits so the data is in the SSR HTML, while client-side navigations render straight away and show a loading state from `isLoading`.
+
+```typescript
+createStache({
+	id: 'user',
+	fetch: fetchUser,
+	isHydratable: true,
+	resolveImmediately: 'client'
+});
+```
+
+If the fetch has already failed when the stache resolves, the await still rejects with the error. See [Loading States on the Client](/docs/guides/ssr#loading-states-on-the-client) in the SSR guide.
+
 ## Return Value
 
 ### `useStache`

@@ -1,4 +1,4 @@
-import { hashKey } from '../utils';
+import { hashKey, isClient } from '../utils';
 import type { StacheCache } from '../cache.svelte';
 import { SvelteDate } from 'svelte/reactivity';
 import { hydratable } from 'svelte';
@@ -343,7 +343,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 		this.#onSuccess = onSuccess;
 		this.#onError = onError;
 
-		if (globalThis?.window && this.refetchOnWindowFocus) {
+		if (isClient && this.refetchOnWindowFocus) {
 			window.addEventListener('focus', () => {
 				this.#promise = this.#run();
 			});
@@ -444,7 +444,7 @@ class CoreStache<FetchParams, FetchReturnData, InitialData = FetchReturnData> {
 	}
 
 	#scheduleCacheStatusUpdate({ initialDataRefetchOnStale } = { initialDataRefetchOnStale: false }) {
-		if (globalThis?.window) {
+		if (isClient) {
 			if (this.#scheduleCacheStatusCheckTimeout) {
 				clearTimeout(this.#scheduleCacheStatusCheckTimeout);
 			}

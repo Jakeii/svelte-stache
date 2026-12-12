@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hashKey } from './utils';
+import { hashKey, shouldResolveImmediately } from './utils';
 
 describe('hashKey function', () => {
 	it('should create consistent keys for primitives', () => {
@@ -24,5 +24,18 @@ describe('hashKey function', () => {
 		const obj1 = { user: { id: 1, name: 'John' }, active: true };
 		const obj2 = { active: true, user: { name: 'John', id: 1 } };
 		expect(hashKey(obj1)).toBe(hashKey(obj2));
+	});
+});
+
+// Runs in the node test project, so this is the server environment
+describe('shouldResolveImmediately on the server', () => {
+	it.each([
+		[true, true],
+		['server', true],
+		['client', false],
+		[false, false],
+		[undefined, false]
+	] as const)('returns %s -> %s', (option, expected) => {
+		expect(shouldResolveImmediately(option)).toBe(expected);
 	});
 });

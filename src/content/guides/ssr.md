@@ -95,6 +95,41 @@ With `isHydratable` enabled, the fetch is wrapped in Svelte's [`hydratable()`](h
 
 Without `isHydratable`, the server still renders the data, but the client calls `fetch` again during hydration.
 
+## Loading States on the Client
+
+Awaiting a stache blocks rendering until the fetch completes. That is what you want on the server, but in the browser it means a client-side navigation waits for the data before the component appears, and `isLoading` is never seen.
+
+Set `resolveImmediately: 'client'` to await only on the server:
+
+```typescript title="src/lib/queries/user.ts"
+export const { useStache: getUser } = createStache({
+	id: 'user',
+	fetch: fetchUser,
+	isHydratable: true,
+	resolveImmediately: 'client'
+});
+```
+
+```svelte title="UserProfile.svelte"
+<script lang="ts">
+	import { getUser } from '$lib/queries/user';
+
+	let { userId } = $props();
+
+	const user = await getUser(() => ({
+		params: userId
+	}));
+</script>
+
+{#if user.isLoading}
+	<p>Loading...</p>
+{:else}
+	<h1>{user.data?.name}</h1>
+{/if}
+```
+
+On the server, the `await` waits for the fetch and the data is rendered into the HTML. In the browser, the `await` resolves straight away, so the component renders with `isLoading` set and fills in when the fetch completes. The same option works on `createPagedStache`.
+
 ## Authenticated Requests
 
 On the server, the global `fetch` knows nothing about the page request it runs in. It can't send the user's cookies, and it can't resolve relative URLs. SvelteKit's [`event.fetch`](https://svelte.dev/docs/kit/web-standards#Fetch-APIs) can do both. `createFetchProvider` from `svelte-stache/utils` gives your fetch functions the current request's `event.fetch` on the server, and the normal `fetch` in the browser.

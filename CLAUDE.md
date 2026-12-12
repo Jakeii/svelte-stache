@@ -111,6 +111,7 @@ A custom `StacheCache` can still be injected per-factory via the `globalCache` o
 - `refetchOnWindowFocus` - Refetch on window focus if stale (default: true)
 - `retries` - Number of retry attempts on failure (default: 0)
 - `isHydratable` - Use Svelte's `hydratable()` for SSR hydration (default: false)
+- `resolveImmediately` - `'client' | 'server' | boolean`; resolve the thenable without waiting for the fetch in that environment (default: false). Matched via `shouldResolveImmediately()` in `utils/utils.ts`
 
 ### Promise Interface
 
