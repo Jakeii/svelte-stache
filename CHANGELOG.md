@@ -1,5 +1,11 @@
 # svelte-stache
 
+## 1.5.1
+
+### Patch Changes
+
+- 2de3ba1: Fix bug where unreferenced staches that are stale are not refetched on remount
+
 ## 1.5.0
 
 ### Minor Changes
