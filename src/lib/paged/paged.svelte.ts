@@ -161,6 +161,7 @@ const getOrCreatePageStaches = <
 			);
 		} else {
 			stache.referenceCount++;
+			stache.run();
 		}
 		return stache;
 	});

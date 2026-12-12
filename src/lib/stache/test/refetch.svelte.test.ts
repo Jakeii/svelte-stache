@@ -378,6 +378,47 @@ describe('createStache cache implementation', () => {
 			})
 		);
 
+		it('should refetch and update data when re-mounted after being invalidated with no references', async () => {
+			let callCount = 0;
+			const fetchFn = vi.fn().mockImplementation(() => {
+				callCount++;
+				return Promise.resolve({ data: `test-${callCount}` });
+			});
+			const globalCache = new StacheCache();
+			const { useStache, invalidate } = createStache({
+				id: 'invalidate-real-remount-test',
+				fetch: fetchFn,
+				globalCache
+			});
+
+			// First mount
+			await withEffectRoot(async () => {
+				const stache = useStache(() => ({ params: 'param' }));
+				flushSync();
+				await vi.waitUntil(() => stache.data !== null);
+				expect(stache.data).toEqual({ data: 'test-1' });
+			})();
+
+			const cachedStache = globalCache.getStache('invalidate-real-remount-test', hashKey('param'));
+			expect(cachedStache?.referenceCount).toBe(0);
+
+			// Invalidate while unmounted — marks stale, no fetch
+			invalidate('param');
+			flushSync();
+			expect(fetchFn).toHaveBeenCalledTimes(1);
+			expect(cachedStache?.cacheStatus).toBe('stale');
+
+			// Re-mount — should refetch and expose the new data
+			await withEffectRoot(async () => {
+				const stache = useStache(() => ({ params: 'param' }));
+				flushSync();
+				await vi.waitUntil(() => fetchFn.mock.calls.length === 2);
+				await vi.waitUntil(() => stache.fetchStatus === 'success');
+				expect(stache.data).toEqual({ data: 'test-2' });
+				expect(stache.cacheStatus).toBe('fresh');
+			})();
+		});
+
 		it(
 			'should not trigger refetch if stache is already loading',
 			withEffectRoot(async () => {
